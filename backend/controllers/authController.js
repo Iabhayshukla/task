@@ -18,18 +18,25 @@ export const register = async (req, res) => {
 
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
+    
+    // Generate a 4-digit OTP
+    const otp = Math.floor(1000 + Math.random() * 9000).toString();
 
     const user = await User.create({
       name,
       email,
       password: hashedPassword,
+      verificationToken: otp,
+      verificationTokenExpires: Date.now() + 15 * 60 * 1000, // 15 mins expiry
       isVerified: false,
     });
 
     if (user) {
-      const token = generateToken(user._id);
-      await sendVerificationEmail(user.email, token);
-      res.status(201).json({ message: 'Registration successful. Please check your email to verify your account.' });
+      await sendVerificationEmail(user.email, otp);
+      res.status(201).json({ 
+        message: 'Registration successful. An OTP has been sent to your email.',
+        email: user.email // send back email so frontend can auto-fill verify page
+      });
     } else {
       res.status(400).json({ message: 'Invalid user data' });
     }
@@ -40,28 +47,38 @@ export const register = async (req, res) => {
 
 export const verifyEmail = async (req, res) => {
   try {
-    const { token } = req.query;
-    if (!token) {
-      return res.status(400).json({ message: 'Invalid token' });
+    const { email, otp } = req.body;
+    
+    if (!email || !otp) {
+      return res.status(400).json({ message: 'Email and OTP are required' });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await User.findById(decoded.id);
+    const user = await User.findOne({ email });
 
     if (!user) {
-      return res.status(400).json({ message: 'Invalid token' });
+      return res.status(400).json({ message: 'User not found' });
     }
 
     if (user.isVerified) {
       return res.status(400).json({ message: 'Email already verified' });
     }
+    
+    if (user.verificationToken !== otp) {
+      return res.status(400).json({ message: 'Invalid OTP' });
+    }
+    
+    if (user.verificationTokenExpires < Date.now()) {
+      return res.status(400).json({ message: 'OTP has expired. Please register again.' });
+    }
 
     user.isVerified = true;
+    user.verificationToken = undefined;
+    user.verificationTokenExpires = undefined;
     await user.save();
 
-    res.status(200).json({ message: 'Email verified successfully' });
+    res.status(200).json({ message: 'Email verified successfully. You can now login.' });
   } catch (error) {
-    res.status(400).json({ message: 'Token invalid or expired', error: error.message });
+    res.status(500).json({ message: 'Server error', error: error.message });
   }
 };
 

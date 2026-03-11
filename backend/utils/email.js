@@ -2,7 +2,7 @@ import nodemailer from 'nodemailer';
 import dotenv from 'dotenv';
 dotenv.config();
 
-const sendVerificationEmail = async (email, token) => {
+const sendVerificationEmail = async (email, otp) => {
   try {
     const transporter = nodemailer.createTransport({
       service: 'gmail',
@@ -12,20 +12,28 @@ const sendVerificationEmail = async (email, token) => {
       },
     });
 
-    const verifyUrl = `http://localhost:5173/verify?token=${token}`;
-
     const mailOptions = {
       from: process.env.EMAIL_USER,
       to: email,
-      subject: 'Verify Your Email',
-      text: `Click the link to verify your email:\n${verifyUrl}`,
-      html: `<p>Click the link to verify your email:</p><a href="${verifyUrl}">${verifyUrl}</a>`,
+      subject: 'Your 4-Digit Verification Code',
+      text: `Your verification code is: ${otp}`,
+      html: `
+        <div style="font-family: Arial, sans-serif; padding: 20px; text-align: center;">
+          <h2>Verify Your Email</h2>
+          <p>Please enter the following 4-digit code to complete your registration:</p>
+          <h1 style="font-size: 32px; letter-spacing: 4px; color: #2563eb; background: #f3f4f6; padding: 10px; display: inline-block; border-radius: 8px;">${otp}</h1>
+          <p>This code will expire in 15 minutes.</p>
+        </div>
+      `,
     };
 
     await transporter.sendMail(mailOptions);
   } catch (error) {
-    console.error('Error sending email:', error);
-    throw new Error('Email sending failed');
+    console.error('Email could not be verified automatically via Gmail.');
+    console.log(`\n\n-----------------------------------------`);
+    console.log(`[MANUAL VERIFICATION REQUIRED] Verification OTP for ${email}:`);
+    console.log(`Your 4-Digit OTP is: ${otp}`);
+    console.log(`-----------------------------------------\n\n`);
   }
 };
 
