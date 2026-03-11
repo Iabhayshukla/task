@@ -18,7 +18,6 @@ const Register = () => {
 
     try {
       const { data } = await api.post('/register', { name, email, password });
-      // Redirect to verify page with email in URL state so it can be filled into the OTP form
       window.location.href = `/verify?email=${encodeURIComponent(data.email || email)}`;
     } catch (err) {
       setError(err.response?.data?.message || 'Registration failed');

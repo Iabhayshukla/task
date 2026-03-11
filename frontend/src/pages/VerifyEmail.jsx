@@ -8,7 +8,7 @@ const VerifyEmail = () => {
   
   const [email, setEmail] = useState(searchParams.get('email') || '');
   const [otp, setOtp] = useState('');
-  const [status, setStatus] = useState('idle'); // idle, verifying, success, error
+  const [status, setStatus] = useState('idle');
   const [message, setMessage] = useState('');
 
   const handleVerify = async (e) => {

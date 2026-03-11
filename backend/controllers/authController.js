@@ -19,7 +19,6 @@ export const register = async (req, res) => {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
     
-    // Generate a 4-digit OTP
     const otp = Math.floor(1000 + Math.random() * 9000).toString();
 
     const user = await User.create({
@@ -27,7 +26,7 @@ export const register = async (req, res) => {
       email,
       password: hashedPassword,
       verificationToken: otp,
-      verificationTokenExpires: Date.now() + 15 * 60 * 1000, // 15 mins expiry
+      verificationTokenExpires: Date.now() + 15 * 60 * 1000,
       isVerified: false,
     });
 
@@ -35,7 +34,7 @@ export const register = async (req, res) => {
       await sendVerificationEmail(user.email, otp);
       res.status(201).json({ 
         message: 'Registration successful. An OTP has been sent to your email.',
-        email: user.email // send back email so frontend can auto-fill verify page
+        email: user.email
       });
     } else {
       res.status(400).json({ message: 'Invalid user data' });
